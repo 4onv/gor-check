@@ -1,0 +1,5 @@
+id,units,rate_basis,rate,water_pct,ratio_basis,ratio,gas
+A,metric,OIL,550,45,GOR,200,110000
+B,metric,LIQ,1000,45,GOR,200,110000
+C,metric,LIQ,1000,45,GLR,110,110000
+D,metric,OIL,550,45,GLR,110,110000

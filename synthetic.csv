@@ -1,0 +1,7 @@
+id,units,rate_basis,rate,water_pct,ratio_basis,ratio,gas
+West-14,metric,LIQ,1000,45,GOR,200,200000
+West-15,metric,OIL,550,45,GLR,110,60500
+West-16,metric,LIQ,800,20,GOR,100,64000
+East-1,field,OIL,250,50,GOR,600,132000
+East-2,field,LIQ,460,0,GLR,800,368000
+East-3,field,LIQ,400,60,GOR,700,

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GOR Check · Oil and liquid rate audit</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e3b;--faint:#516774;--line:#d5dfe1;--teal:#00685f;--rust:#aa3c17;--blue:#267abc;--oil:#f2b54b}
+body{margin:0;background:#f2f5f5;color:var(--ink);font:16px/1.46 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{width:min(1176px,94%);margin:auto}
+header,.row,nav,footer{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding:18px 0}
+.logo{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:740;letter-spacing:-.8px}
+button,.btn,input,textarea,select{font:inherit;border:1px solid #a6b9bd;border-radius:6px;color:var(--ink);background:white;padding:8px 12px;max-width:100%}
+button,.btn{cursor:pointer;font-weight:620;font-size:14px;text-decoration:none}
+button:hover,.btn:hover{background:#e8f2f2}.primary{background:var(--teal);border-color:var(--teal);color:white}.primary:hover{background:#004e48}
+button:disabled{opacity:.55;cursor:default}
+a{color:var(--teal)}:focus-visible{outline:3px solid #da7c0c;outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,2.8vw,31px);line-height:1.25;letter-spacing:-.85px}h2{font-size:20px;letter-spacing:-.5px}
+#intro{margin:5px 0 18px}
+.muted,#origin,footer,dialog p{color:var(--faint);font-size:14px}#origin{margin-top:4px}
+#threshold{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+label{font-size:14px;font-weight:610}#tol{width:92px}
+#summary{display:flex;align-items:stretch;background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+aside{background:#163945;color:white;width:36%;padding:25px 27px;min-width:0}
+aside h2{font-size:25px;overflow-wrap:anywhere}#source{color:#c0d5db;font-size:14px;margin-top:3px}
+#edit{background:none;color:white;border-color:#809ca5}#edit:hover{background:#30535e}
+#tank{display:block;width:100%;max-height:123px;margin:14px auto 10px}
+#mix{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#mix b{display:block;font-size:23px;letter-spacing:-.6px;overflow-wrap:anywhere}
+#mix span{font-size:14px;color:#d1e4e8}
+#mix span:before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;background:var(--oil);border-radius:2px}
+#mix div+div span:before{background:#63b8ed}
+#ratio{border-top:1px solid #52717a;margin-top:15px;padding-top:14px;font-size:15px}
+#compare{flex:1;min-width:0;padding:24px 30px}
+#outcome{font-size:24px;letter-spacing:-.7px}
+#delta{font-size:18px;font-weight:650}#explain{margin:6px 0 18px;max-width:69ch}
+.bar{margin:13px 0}.bar b{font-size:17px}
+.track{height:11px;background:#eff3f4;border-radius:3px;margin-top:4px;overflow:hidden}
+.track div{height:100%;background:#007d70}
+#reported .track div{background:#213f57}
+#alternate .track div{background:repeating-linear-gradient(-45deg,#8299a8 0 4px,#d4dfe3 4px 7px)}
+#legend{margin-top:15px}
+#batch{background:white;border-radius:12px;border:1px solid var(--line);padding:20px 24px;margin-top:16px}
+#count{font-weight:400;font-size:15px;margin-left:10px;color:var(--faint)}
+.scroll{overflow:auto;max-height:480px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;margin:10px 0;font-size:15px}
+td,th{padding:9px 12px;border-bottom:1px solid #dce4e6}th{font-size:13px;color:var(--faint);background:white;position:sticky;top:0}
+td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+td button{padding:1px 3px;color:var(--teal);border:none;text-decoration:underline;background:none}
+tr.active{background:#e5f4f1}tr.active td:first-child{box-shadow:inset 3px 0 var(--teal)}
+.warn{color:var(--rust);font-weight:630}.ok{color:var(--teal);font-weight:630}
+footer{padding:16px 0 30px}
+dialog{width:min(660px,95%);border:none;padding:25px;border-radius:13px;color:var(--ink)}
+dialog::backdrop{background:#091f30a1}dialog p{margin:13px 0}
+textarea{display:block;width:100%;white-space:pre;font:14px/1.55 Consolas,monospace;resize:vertical;margin:14px 0}
+#fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#fields input,#fields select{display:block;margin-top:4px;width:100%;font-weight:400}
+#notice:not(:empty){margin-bottom:14px}
+[hidden]{display:none!important}
+@media(max-width:830px){#summary{display:block}aside{width:100%}#mix{text-align:center}#tank{max-width:380px}#compare,aside{padding:18px}#threshold{margin-top:5px}}
+@media(max-width:555px){nav{gap:5px}.btn,button{padding:8px;font-size:13px}header{padding:13px 0}#batch,dialog{padding:14px}#outcome{font-size:21px}#count{display:block;margin:4px 0}#tol{width:80px}#threshold{gap:6px}#fields{grid-template-columns:1fr}#fields label{min-width:0}}
+@media print{body{background:white;print-color-adjust:exact}nav,button,.btn,dialog,footer{display:none!important}td button{display:inline!important}#summary{display:flex;break-inside:avoid}aside{width:35%}#compare,aside,#batch{padding:11px}.scroll{overflow:visible;max-height:none}th,td{font-size:12px;padding:5px}tr{break-inside:avoid}main,header{width:100%}}
+</style></head>
+<body>
+<header><div class="logo"><svg width="37" height="38" viewBox="0 0 37 38" aria-hidden="true"><rect x="1" y="1" width="35" height="36" rx="10" fill="#163945"/><path d="M18 5C14 11 9 16 9 22a9 9 0 0 0 18 0c0-6-5-11-9-17" fill="#f2b54b"/><path d="M9 22h18a9 9 0 0 1-18 0" fill="#63b8ed"/></svg>GOR Check</div>
+<nav><button class="primary" id="open">Load table</button><a id="csv" class="btn" download="gor-report.csv">CSV</a><a class="btn" id="json" download="gor-report.json">JSON</a><button id="print">Print</button></nav></header>
+<main>
+<div id="intro" class="row"><div><h1>Gas rate reconciliation</h1><p id="origin"></p></div>
+<form id="threshold"><label for="tol">Tolerance (%)</label><input id="tol" value="1" inputmode="decimal" required><button>Apply</button></form></div>
+<p id="notice" class="warn" role="alert"></p>
+<div id="summary">
+<aside>
+<div class="row"><h2 id="name"></h2><button id="edit">Edit row</button></div>
+<p id="source"></p>
+<svg id="tank" viewBox="0 0 340 112" role="img" aria-label="Oil and water shares of total liquid">
+<defs><clipPath id="tube"><rect x="10" y="38" width="320" height="48" rx="5"/></clipPath></defs>
+<g clip-path="url(#tube)"><rect x="10" y="38" width="320" height="48" fill="#63b8ed"/><rect id="oilShare" x="10" y="38" width="176" height="48" fill="#f2b54b"/></g>
+<g font-size="14" fill="#fff"><text x="10" y="23" id="oilPct"></text><text x="330" y="23" text-anchor="end" id="waterPct"></text></g>
+<path stroke="#94b0b9" fill="none" d="M10 94v7h320v-7M170 101v9"/>
+</svg>
+<div id="mix"><div><span>Oil</span><b id="oil"></b></div><div><span>Water</span><b id="water"></b></div></div>
+<p id="liquid"></p><div id="ratio"></div>
+</aside>
+<section id="compare"><div class="row"><h2 aria-live="polite" id="outcome"></h2><span id="delta"></span></div>
+<p id="explain"></p>
+<div class="bar" id="expected"><div class="row"><span></span><b></b></div><div class="track" aria-hidden="true"><div></div></div></div>
+<div class="bar" id="reported"><div class="row"><span></span><b></b></div><div class="track" aria-hidden="true"><div></div></div></div>
+<div class="bar" id="alternate"><div class="row"><span></span><b></b></div><div class="track" aria-hidden="true"><div></div></div></div>
+<p class="muted" id="legend"></p>
+</section></div>
+<section id="batch"><div class="row"><h2>Source records <span id="count"></span></h2><nav><label><input type="checkbox" id="only"> Needs review only</label><a class="btn" id="input" download="gor-input.csv">Save inputs</a></nav></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Gas rates by record">
+<table><thead><tr><th>Record</th><th>Result</th><th>Rate / ratio</th><th>Water cut</th><th>Gas units</th><th>Expected</th><th>Reported</th><th>Difference</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="muted">Select a record to inspect it. Downloads include every row. GOR uses oil alone. GLR uses oil plus water.</p>
+</section>
+</main>
+<footer><span>Local calculations only. Check standard conditions and reporting periods before comparing rates.</span><a href="https://github.com/4onv/gor-check">Method and CLI</a></footer>
+<dialog id="importer" aria-labelledby="title"><div class="row"><h2 id="title">Import production rates</h2><button id="cancel">Cancel</button></div>
+<p>Paste CSV or spreadsheet rows with the eight headers. Use metric (Sm³/d) or field (STB/d and scf/d). Leave gas blank if unknown. Use consistent standard conditions within each row.</p>
+<div class="row"><button id="demo">Synthetic batch</button><button id="ref">Published example</button><button id="pick">Open file</button><input type="file" hidden id="file" accept=".tsv,.csv,.txt"></div>
+<textarea id="raw" aria-label="Table" rows="10" spellcheck="false"></textarea><p id="loadError" role="alert" class="warn"></p><button id="run" class="primary">Check table</button></dialog>
+<dialog id="editor" aria-labelledby="rowTitle"><form id="editForm"><div class="row"><h2 id="rowTitle">Edit record</h2><button type="button" id="back">Cancel</button></div>
+<p id="basis"></p><div id="fields"></div><p class="warn" id="editError" role="alert"></p><button class="primary">Update record</button></form></dialog>
+<script type="text/plain" id="synthetic">id,units,rate_basis,rate,water_pct,ratio_basis,ratio,gas
+West-14,metric,LIQ,1000,45,GOR,200,200000
+West-15,metric,OIL,550,45,GLR,110,60500
+West-16,metric,LIQ,800,20,GOR,100,64000
+East-1,field,OIL,250,50,GOR,600,132000
+East-2,field,LIQ,460,0,GLR,800,368000
+East-3,field,LIQ,400,60,GOR,700,</script>
+<script type="text/plain" id="reference">id,units,rate_basis,rate,water_pct,ratio_basis,ratio,gas
+A,metric,OIL,550,45,GOR,200,110000
+B,metric,LIQ,1000,45,GOR,200,110000
+C,metric,LIQ,1000,45,GLR,110,110000
+D,metric,OIL,550,45,GLR,110,110000</script>
+<script src="gor.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sample=id=>$(id).textContent.trim();
+const labels={match:'Matches',ambiguous:'Both fit','other-basis':'Other basis fits',mismatch:'Neither fits',missing:'Missing gas'};
+const fields=['id','units','rateBasis','rate','waterPct','ratioBasis','ratio','observed'];
+const names=['Record ID','Units','Rate basis','Production rate','Water cut (%)','Ratio basis','Gas ratio','Reported gas (optional)'];
+const options={units:['metric','field'],rateBasis:['OIL','LIQ'],ratioBasis:['GOR','GLR']};
+const units=u=>u==='metric'?['Sm³/d','Sm³/d','Sm³/Sm³']:['STB/d','scf/d','scf/STB'];
+const fmt=v=>v==null?'—':+v!==0&&(Math.abs(+v)<.0005||Math.abs(+v)>=1e12)?Number(v).toExponential(4):Number(v).toLocaleString('en-US',{maximumFractionDigits:3});
+const pct=v=>v==null?'—':(+v>0?'+':'')+fmt(v)+'%';
+let report,table,selected,source;
+function describe(r){
+  const other=r.ratioBasis==='GOR'?'GLR':'GOR';
+  return {
+    match:r.alternate===null?'Reported gas matches GLR. GOR is undefined at 100% water cut.':'Only the stated '+r.ratioBasis+' fits the reported gas rate.',
+    ambiguous:'Both rates fall within tolerance. This reading cannot distinguish the ratio bases.',
+    'other-basis':'Reported gas fits '+other+' instead of the stated '+r.ratioBasis+'. Check the ratio label, units and source calculation before changing it.',
+    mismatch:r.alternate===null?'Reported gas misses the GLR prediction. GOR is undefined at 100% water cut.':'Neither ratio basis explains the reported gas. Check the rates, timestamps and standard conditions.',
+    missing:'Enter reported gas to compare the two predictions. The expected rate is calculated from the stated ratio.'
+  }[r.status];
+}
+function inspect(i){
+  selected=i;
+  const r=report.rows[i],[vol,gas,ratio]=units(r.units),gor=r.ratioBasis==='GOR';
+  $('name').textContent=r.id;
+  $('source').textContent='Row '+r.row+' · '+fmt(r.rate)+' '+vol+' '+(r.rateBasis==='OIL'?'oil':'liquid');
+  $('oilShare').setAttribute('width',320*(100-Number(r.waterPct))/100);
+  $('oilPct').textContent=fmt(100-r.waterPct)+'% oil';$('waterPct').textContent=fmt(r.waterPct)+'% water';
+  $('oil').textContent=fmt(r.oil);$('water').textContent=fmt(r.water);
+  $('liquid').textContent=fmt(r.liquid)+' '+vol+' total liquid';
+  $('ratio').textContent='Equivalent ratios ('+ratio+')\nGOR '+fmt(r.gor)+'   /   GLR '+fmt(r.glr);
+  $('ratio').style.whiteSpace='pre-wrap';
+  $('outcome').textContent=labels[r.status];
+  $('outcome').className=$('delta').className=r.status==='match'?'ok':'warn';
+  $('delta').textContent=r.observed==null?'':r.errorPct==null?'Δ '+fmt(r.error)+' '+gas:pct(r.errorPct);
+  $('explain').textContent=describe(r);
+  const max=Math.max(+r.expected,+r.observed,+r.alternate);
+  function bar(id,title,val){
+    const el=$(id);
+    el.querySelector('span').textContent=title;
+    el.querySelector('b').textContent=fmt(val);
+    el.querySelector('.track div').style.width=(max?Number(val)/max*100:0)+'%';
+  }
+  bar('expected','Expected · '+r.ratioBasis+' × '+(gor?'oil':'liquid'),r.expected);
+  bar('reported','Reported gas',r.observed);
+  bar('alternate',gor?'If GLR · same ratio × liquid':'If GOR · same ratio × oil',r.alternate);
+  $('legend').textContent='Gas in '+gas+'. Stated calculation uses '+fmt(r.ratio)+' × '+fmt(gor?r.oil:r.liquid)+'. Tolerance ±'+fmt(report.tolerancePct)+'% of each prediction. Values shown are rounded.';
+  for(const tr of $('rows').rows)tr.classList.toggle('active',+tr.dataset.index===i);
+}
+function list(){
+  $('rows').replaceChildren();
+  const only=$('only').checked;
+  if(only&&report.rows[selected].status==='match')selected=report.rows.findIndex(x=>x.status!=='match');
+  report.rows.forEach((r,i)=>{
+    if(only&&r.status==='match')return;
+    const tr=$('rows').insertRow();tr.dataset.index=i;
+    const b=document.createElement('button');b.textContent=r.id;b.setAttribute('aria-label','Inspect '+r.id);
+    b.onclick=()=>{inspect(i);$('summary').scrollIntoView({block:'start'})};
+    tr.insertCell().append(b);
+    for(const val of [labels[r.status],r.rateBasis+' / '+r.ratioBasis,fmt(r.waterPct)+'%',units(r.units)[1],fmt(r.expected),fmt(r.observed),pct(r.errorPct)])tr.insertCell().textContent=val;
+    tr.cells[1].className=r.status==='match'?'ok':'warn';
+  });
+  inspect(selected);
+}
+function clear(){
+  for(const id of ['csv','json','input']){
+    const el=$(id);if(el.href)URL.revokeObjectURL(el.href);
+    el.removeAttribute('href');el.hidden=true;
+  }
+  $('print').disabled=true;
+}
+function save(id,content,type){
+  const el=$(id);el.href=URL.createObjectURL(new Blob([content],{type}));el.hidden=false;
+}
+function render(raw,idx,edited=false){
+  const next=GorCheck.audit(raw,$('tol').value);
+  const canonical=[GorCheck.header,...next.rows.map(r=>fields.map(k=>r[k]).join(','))].join('\n');
+  const synthetic=canonical===sample('synthetic'),ref=canonical===sample('reference');
+  const fromDemo=edited&&source?.startsWith('Synthetic');
+  source=synthetic?'Synthetic batch':ref?'Published stream in four notations':fromDemo?'Synthetic batch (edited)':'User table';
+  report=next;table=canonical;
+  selected=idx??Math.max(0,report.rows.findIndex(r=>r.status!=='match'));
+  $('origin').textContent=source;
+  if(ref){
+    const a=document.createElement('a');a.href='https://github.com/EvenSol/NeqSim-Colab/issues/622';
+    a.textContent='NeqSim-Colab #622';$('origin').append(' · ',a);
+  }
+  $('count').textContent=report.review+' of '+report.rows.length+' need review';
+  $('only').checked=false;$('only').disabled=!report.review;
+  $('notice').textContent='';list();clear();
+  $('input').download=(source.startsWith('Synthetic')?'synthetic-':'')+'gor-input.csv';
+  save('input',table+'\r\n','text/csv');
+  save('csv','source,'+GorCheck.csv(report).trimEnd().split('\r\n').join('\r\n'+source+',')+'\r\n','text/csv');
+  save('json',JSON.stringify({source,...report},null,2)+'\n','application/json');
+  $('print').disabled=false;
+}
+$('only').onchange=list;
+$('threshold').oninput=()=>{clear();$('notice').textContent='Apply the new tolerance to update the previous report.'};
+$('threshold').onsubmit=e=>{
+  e.preventDefault();try{render(table,selected,true)}catch(err){clear();$('notice').textContent=err.message+' Showing the previous report.'}
+};
+$('open').onclick=()=>{$('raw').value=table;$('loadError').textContent='';$('importer').showModal()};
+$('cancel').onclick=()=>$('importer').close();
+for(const [id,key] of [['demo','synthetic'],['ref','reference']])$(id).onclick=()=>{
+  $('raw').value=sample(key);$('loadError').textContent='';
+};
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];if(!file)return;
+  const before=$('raw').value;$('run').disabled=$('pick').disabled=true;
+  try{
+    if(file.size>250000)throw Error('Use a table up to 250 kB.');
+    const data=await file.text();
+    if($('importer').open&&before===$('raw').value){$('raw').value=data;$('loadError').textContent=''}
+  }catch(e){$('loadError').textContent=e.message}
+  finally{$('file').value='';$('run').disabled=$('pick').disabled=false}
+};
+$('run').onclick=()=>{
+  try{render($('raw').value);$('importer').close()}catch(err){$('loadError').textContent=err.message}
+};
+const controls=fields.map((k,i)=>{
+  const label=document.createElement('label');label.textContent=names[i];
+  const input=document.createElement(options[k]?'select':'input');
+  if(options[k])for(const val of options[k])input.add(new Option(val,val));
+  else if(i)input.inputMode='decimal';
+  input.required=k!=='observed';label.append(input);$('fields').append(label);
+  return input;
+});
+controls[1].onchange=()=>{
+  const [v,g,r]=units(controls[1].value);
+  $('basis').textContent='Production in '+v+', gas in '+g+', ratio in '+r+'. Switching units only changes labels. Enter converted values yourself.';
+};
+$('edit').onclick=()=>{
+  controls.forEach((el,i)=>el.value=report.rows[selected][fields[i]]??'');
+  controls[1].onchange();$('editError').textContent='';$('editor').showModal();
+};
+$('back').onclick=()=>$('editor').close();
+$('editForm').onsubmit=e=>{
+  e.preventDefault();
+  const lines=table.split('\n');lines[selected+1]=controls.map(el=>el.value).join(',');
+  try{render(lines.join('\n'),selected,true);$('editor').close()}catch(err){$('editError').textContent=err.message}
+};
+$('print').onclick=()=>window.print();
+render(sample('synthetic'));
+</script></body></html>
