@@ -68,6 +68,12 @@ For each prediction P, the test is |reported − P| ≤ P × tolerance / 100. Eq
 
 Decisions use exact integer fractions. JSON decimal values are strings rounded for reporting. The worksheet rounds further for readability. Use flags for decisions near boundaries. This tool checks consistency within each row. It cannot establish measurement accuracy, diagnose a simulator, reconcile gas lift injection, or convert actual gas volumes to standard conditions.
 
+## Check a possible thousand-fold gas scale error
+
+Choose **Load table → Synthetic scale errors → Check table** or run `node gor.js scale.csv 0` (exit 1). The first [synthetic record](scale.csv) reports 150 against a prediction of 150,000 scf/day. Multiplying the reported gas by 1,000 fits GOR. The third row would fit GLR after the same rescaling, which also raises a denominator question.
+
+For positive mismatches, the worksheet independently checks reported gas × 1,000 and ÷ 1,000 against both predictions at the current tolerance. The CSV and JSON fields `gasTimes1000` and `gasDiv1000` name the matching basis (GOR, GLR or both). A blank CSV field or JSON null means no hint. The raw gas value, status and exit code are unchanged. Verify the export header, time basis and standard conditions before editing. The numbers alone cannot identify which input was scaled.
+
 ## Command line
 
 Node.js 22 or 24. No packages required.

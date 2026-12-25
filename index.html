@@ -82,7 +82,7 @@ textarea{display:block;width:100%;white-space:pre;font:14px/1.55 Consolas,monosp
 <p id="liquid"></p><div id="ratio"></div>
 </aside>
 <section id="compare"><div class="row"><h2 aria-live="polite" id="outcome"></h2><span id="delta"></span></div>
-<p id="explain"></p>
+<p id="explain"></p><p id="scaleHint" class="warn" role="status" hidden></p>
 <div class="bar" id="expected"><div class="row"><span></span><b></b></div><div class="track" aria-hidden="true"><div></div></div></div>
 <div class="bar" id="reported"><div class="row"><span></span><b></b></div><div class="track" aria-hidden="true"><div></div></div></div>
 <div class="bar" id="alternate"><div class="row"><span></span><b></b></div><div class="track" aria-hidden="true"><div></div></div></div>
@@ -90,14 +90,14 @@ textarea{display:block;width:100%;white-space:pre;font:14px/1.55 Consolas,monosp
 </section></div>
 <section id="batch"><div class="row"><h2>Source records <span id="count"></span></h2><nav><label><input type="checkbox" id="only"> Needs review only</label><a class="btn" id="input" download="gor-input.csv">Save inputs</a></nav></div>
 <div class="scroll" tabindex="0" role="region" aria-label="Gas rates by record">
-<table><thead><tr><th>Record</th><th>Result</th><th>Rate / ratio</th><th>Water cut</th><th>Gas units</th><th>Expected</th><th>Reported</th><th>Difference</th></tr></thead><tbody id="rows"></tbody></table></div>
+<table><thead><tr><th>Record</th><th>Result</th><th>Rate / ratio</th><th>Water cut</th><th>Gas units</th><th>Expected</th><th>Reported</th><th>Difference</th><th>Possible gas scale</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="muted">Select a record to inspect it. Downloads include every row. GOR uses oil alone. GLR uses oil plus water.</p>
 </section>
 </main>
 <footer><span>Local calculations only. Check standard conditions and reporting periods before comparing rates.</span><a href="https://github.com/4onv/gor-check">Method and CLI</a></footer>
 <dialog id="importer" aria-labelledby="title"><div class="row"><h2 id="title">Import production rates</h2><button id="cancel">Cancel</button></div>
 <p>Paste CSV or spreadsheet rows with the eight headers. Use metric (Sm³/d) or field (STB/d and scf/d). Leave gas blank if unknown. Use consistent standard conditions within each row.</p>
-<div class="row"><button id="demo">Synthetic batch</button><button id="ref">Published example</button><button id="pick">Open file</button><input type="file" hidden id="file" accept=".tsv,.csv,.txt"></div>
+<div class="row"><button id="scaleDemo">Synthetic scale errors</button><button id="demo">Synthetic batch</button><button id="ref">Published example</button><button id="pick">Open file</button><input type="file" hidden id="file" accept=".tsv,.csv,.txt"></div>
 <textarea id="raw" aria-label="Table" rows="10" spellcheck="false"></textarea><p id="loadError" role="alert" class="warn"></p><button id="run" class="primary">Check table</button></dialog>
 <dialog id="editor" aria-labelledby="rowTitle"><form id="editForm"><div class="row"><h2 id="rowTitle">Edit record</h2><button type="button" id="back">Cancel</button></div>
 <p id="basis"></p><div id="fields"></div><p class="warn" id="editError" role="alert"></p><button class="primary">Update record</button></form></dialog>
@@ -108,6 +108,11 @@ West-16,metric,LIQ,800,20,GOR,100,64000
 East-1,field,OIL,250,50,GOR,600,132000
 East-2,field,LIQ,460,0,GLR,800,368000
 East-3,field,LIQ,400,60,GOR,700,</script>
+<script type="text/plain" id="scales">id,units,rate_basis,rate,water_pct,ratio_basis,ratio,gas
+Small,field,OIL,250,50,GOR,600,150
+Large,metric,LIQ,1000,45,GOR,200,110000000
+Other,field,OIL,250,50,GOR,600,300
+Dry,metric,LIQ,500,0,GLR,200,100</script>
 <script type="text/plain" id="reference">id,units,rate_basis,rate,water_pct,ratio_basis,ratio,gas
 A,metric,OIL,550,45,GOR,200,110000
 B,metric,LIQ,1000,45,GOR,200,110000
@@ -125,6 +130,10 @@ const units=u=>u==='metric'?['Sm³/d','Sm³/d','Sm³/Sm³']:['STB/d','scf/d','sc
 const fmt=v=>v==null?'—':+v!==0&&(Math.abs(+v)<.0005||Math.abs(+v)>=1e12)?Number(v).toExponential(4):Number(v).toLocaleString('en-US',{maximumFractionDigits:3});
 const pct=v=>v==null?'—':(+v>0?'+':'')+fmt(v)+'%';
 let report,table,selected,source;
+function scaleLabel(r){
+  return [['× 1,000',r.gasTimes1000],['÷ 1,000',r.gasDiv1000]]
+    .filter(([,basis])=>basis).map(([factor,basis])=>factor+' fits '+(basis==='both'?'both bases':basis)).join(' or ');
+}
 function describe(r){
   const other=r.ratioBasis==='GOR'?'GLR':'GOR';
   return {
@@ -150,6 +159,9 @@ function inspect(i){
   $('outcome').className=$('delta').className=r.status==='match'?'ok':'warn';
   $('delta').textContent=r.observed==null?'':r.errorPct==null?'Δ '+fmt(r.error)+' '+gas:pct(r.errorPct);
   $('explain').textContent=describe(r);
+  const hint=scaleLabel(r);
+  $('scaleHint').hidden=!hint;
+  $('scaleHint').textContent=hint?'Check the gas unit. Reported gas '+hint+'. Verify the original export before changing values.':'';
   const max=Math.max(+r.expected,+r.observed,+r.alternate);
   function bar(id,title,val){
     const el=$(id);
@@ -173,7 +185,7 @@ function list(){
     const b=document.createElement('button');b.textContent=r.id;b.setAttribute('aria-label','Inspect '+r.id);
     b.onclick=()=>{inspect(i);$('summary').scrollIntoView({block:'start'})};
     tr.insertCell().append(b);
-    for(const val of [labels[r.status],r.rateBasis+' / '+r.ratioBasis,fmt(r.waterPct)+'%',units(r.units)[1],fmt(r.expected),fmt(r.observed),pct(r.errorPct)])tr.insertCell().textContent=val;
+    for(const val of [labels[r.status],r.rateBasis+' / '+r.ratioBasis,fmt(r.waterPct)+'%',units(r.units)[1],fmt(r.expected),fmt(r.observed),pct(r.errorPct),scaleLabel(r)||'—'])tr.insertCell().textContent=val;
     tr.cells[1].className=r.status==='match'?'ok':'warn';
   });
   inspect(selected);
@@ -193,7 +205,7 @@ function render(raw,idx,edited=false){
   const canonical=[GorCheck.header,...next.rows.map(r=>fields.map(k=>r[k]).join(','))].join('\n');
   const synthetic=canonical===sample('synthetic'),ref=canonical===sample('reference');
   const fromDemo=edited&&source?.startsWith('Synthetic');
-  source=synthetic?'Synthetic batch':ref?'Published stream in four notations':fromDemo?'Synthetic batch (edited)':'User table';
+  source=canonical===sample('scales')?'Synthetic scale errors':synthetic?'Synthetic batch':ref?'Published stream in four notations':fromDemo?'Synthetic batch (edited)':'User table';
   report=next;table=canonical;
   selected=idx??Math.max(0,report.rows.findIndex(r=>r.status!=='match'));
   $('origin').textContent=source;
@@ -217,7 +229,7 @@ $('threshold').onsubmit=e=>{
 };
 $('open').onclick=()=>{$('raw').value=table;$('loadError').textContent='';$('importer').showModal()};
 $('cancel').onclick=()=>$('importer').close();
-for(const [id,key] of [['demo','synthetic'],['ref','reference']])$(id).onclick=()=>{
+for(const [id,key] of [['demo','synthetic'],['ref','reference'],['scaleDemo','scales']])$(id).onclick=()=>{
   $('raw').value=sample(key);$('loadError').textContent='';
 };
 $('pick').onclick=()=>$('file').click();

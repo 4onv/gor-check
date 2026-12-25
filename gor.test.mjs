@@ -95,3 +95,29 @@ test('CLI exits with clean, review and invalid statuses',()=>{
   assert.equal(ok.stdout.replaceAll('\r',''),csv(audit(ref,0)).replaceAll('\r',''));
   const bad=run('reference.csv','-2');assert.equal(bad.status,2);assert.equal(bad.stdout,'');
 });
+
+test('scale hints keep review outcomes intact and identify both possible denominators',()=>{
+  const input=read('scale.csv');
+  assert.ok(read('index.html').includes(input));
+  const r=audit(input,0);
+  assert.equal(r.review,4);
+  assert.deepEqual(r.rows.map(x=>[x.gasTimes1000,x.gasDiv1000]),[['GOR',null],[null,'GOR'],['GLR',null],['both',null]]);
+  assert.ok(r.rows.every(x=>x.status==='mismatch'));
+  assert.equal(r.rows[0].observed,'150');
+  assert.match(csv(r),/gasTimes1000,gasDiv1000/);
+});
+test('scale checks use the exact tolerance edge in either direction',()=>{
+  const row=g=>one('x,metric,LIQ,100,50,GLR,10,'+g,1);
+  assert.equal(row('1.01').gasTimes1000,'GLR');
+  assert.equal(row('1.010001').gasTimes1000,null);
+  assert.equal(row('495000').gasDiv1000,'GOR');
+  assert.equal(row('494999.999999').gasDiv1000,null);
+});
+test('missing, zero, already matching or alternate matches never get a scale hint',()=>{
+  for(const gas of ['',0,500,1000]){
+    const r=one('x,field,OIL,50,50,GOR,10,'+gas,0);
+    assert.deepEqual([r.gasTimes1000,r.gasDiv1000],[null,null]);
+  }
+  assert.equal(one('x,metric,LIQ,100,100,GLR,10,1',0).gasTimes1000,'GLR');
+  assert.equal(one('x,metric,LIQ,100,0,GLR,0,1',0).gasDiv1000,null);
+});

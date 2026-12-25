@@ -56,6 +56,13 @@ const GorCheck = (() => {
       const fits=n=>observed===null||n===null?null:abs(observed-n)*hundred<=n*pct;
       const match=fits(expected),otherMatch=fits(alternate);
       const status=match===null?'missing':match?(otherMatch?'ambiguous':'match'):otherMatch?'other-basis':'mismatch';
+      // Test alternative units on the reported gas alone, without rounding or changing status.
+      function scaleHint(multiplier,divisor){
+        if(status!=='mismatch'||!observed||!expected)return null;
+        const within=n=>n!==null&&abs(observed*multiplier-n*divisor)*hundred<=n*divisor*pct;
+        const oilFits=within(isGOR?expected:alternate),liquidFits=within(isGOR?alternate:expected);
+        return oilFits?(liquidFits?'both':'GOR'):liquidFits?'GLR':null;
+      }
       return {row,id,units,rateBasis,rate:fmt(rate),waterPct:fmt(water),ratioBasis,ratio:fmt(ratio),
         oil:fmt(oil,d),water:fmt(liquid-oil,d),liquid:fmt(liquid,d),
         gor:oil?fmt(expected,oil*scale):null,glr:fmt(expected,liquid*scale),
@@ -63,7 +70,7 @@ const GorCheck = (() => {
         alternate:alternate===null?null:fmt(alternate,gasD),
         error:observed===null?null:fmt(observed-expected,gasD),
         errorPct:observed===null||expected===0n?null:fmt(100n*(observed-expected),expected),
-        match,otherMatch,status};
+        match,otherMatch,status,gasTimes1000:scaleHint(1000n,1n),gasDiv1000:scaleHint(1n,1000n)};
     });
     return {schemaVersion:1,tolerancePct:fmt(pct),review:rows.filter(r=>r.status!=='match').length,rows};
   }

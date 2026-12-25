@@ -1,0 +1,5 @@
+id,units,rate_basis,rate,water_pct,ratio_basis,ratio,gas
+Small,field,OIL,250,50,GOR,600,150
+Large,metric,LIQ,1000,45,GOR,200,110000000
+Other,field,OIL,250,50,GOR,600,300
+Dry,metric,LIQ,500,0,GLR,200,100
